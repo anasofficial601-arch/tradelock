@@ -1,0 +1,19 @@
+{
+  "name": "tradelock-app",
+  "version": "1.0.0",
+  "description": "Tradelock Full Stack Application",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "server": "npm start --prefix server",
+    "client": "npm run dev --prefix client",
+    "install-all": "npm install --prefix server && npm install --prefix client",
+    "build": "npm install --prefix client && npm run build --prefix client",
+    "heroku-postbuild": "npm run build"
+  },
+  "author": "",
+  "license": "ISC",
+  "engines": {
+    "node": ">=14.0.0"
+  }
+}

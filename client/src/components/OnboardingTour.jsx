@@ -1,0 +1,151 @@
+import React, { useEffect } from 'react';
+import { driver } from "driver.js";
+import "driver.js/dist/driver.css";
+import api from '../api';
+
+const OnboardingTour = ({ user, isSessionUnlocked, onComplete, onUpdate }) => {
+    useEffect(() => {
+        const isPro = user?.plan === 'pro';
+
+        const markTutorialAsComplete = async () => {
+            try {
+                await api.post('/users/complete-tutorial');
+                // Update local user state immediately
+                if (onUpdate) {
+                    onUpdate({ hasCompletedTutorial: true });
+                }
+            } catch (err) {
+                console.error("Failed to update tutorial status", err);
+            }
+        };
+
+        // Phase 1: Locked State
+        const lockedSteps = [
+            {
+                element: '#tour-modal-header',
+                popover: {
+                    title: 'The Gatekeeper',
+                    description: 'Welcome to Tradelock. You are currently LOCKED OUT to prevent impulse trading.'
+                }
+            },
+            {
+                element: '#tour-modal-checklist',
+                popover: {
+                    title: 'The Discipline Check',
+                    description: 'You must physically check these boxes to prove you are mentally prepared.'
+                }
+            },
+            {
+                element: '#tour-protocol-add',
+                popover: {
+                    title: 'Your Rules, Your Way',
+                    description: "Click here to Add your own specific rules (e.g., 'No Crypto before 9 AM'). You can also click the text to Edit rules, or use the Trash icon to Delete ones that don't apply.",
+                    side: "top"
+                }
+            },
+            {
+                element: '#tour-modal-signature',
+                popover: {
+                    title: 'The Contract',
+                    description: 'Type the commitment phrase here. We force you to type it so you don\'t trade on autopilot.'
+                }
+            }
+        ];
+
+        // Phase 2: Unlocked State
+        const unlockedSteps = [
+            {
+                element: '#tour-welcome',
+                popover: {
+                    title: 'Welcome to Tradelock',
+                    description: 'Your disciplined trading journey starts here. Let us show you around.'
+                }
+            },
+            {
+                element: '#tour-protocol',
+                popover: {
+                    title: 'The Protocol',
+                    description: 'The dashboard is now unlocked. You can review your daily checklist here anytime.'
+                }
+            },
+            {
+                element: '#tour-risk-gauge',
+                popover: {
+                    title: 'Your Health Bar',
+                    description: isPro
+                        ? 'Visualizes your Daily Loss Limit. Since you are Pro, the Kill Switch will automatically lock you out if this fills up.'
+                        : 'Visualizes your Daily Loss Limit. This is a visual warning. Upgrade to Pro to enable the automatic Kill Switch.'
+                }
+            },
+            {
+                element: '#tour-trade-form',
+                popover: {
+                    title: 'Execution Terminal',
+                    description: isPro
+                        ? 'Log trades manually or import unlimited trades via CSV. Verify entries before executing.'
+                        : 'Log trades manually or import via CSV (Limit: 50 trades/mo). Upgrade to Pro for unlimited imports.'
+                }
+            },
+            {
+                element: '#tour-nav-calendar',
+                popover: {
+                    title: 'Performance Heatmap',
+                    description: 'Visual consistency. See your green and red days at a glance and click to review daily details.'
+                }
+            },
+            {
+                element: '#tour-nav-notebook',
+                popover: {
+                    title: 'The Mindset Gym',
+                    description: 'Grade your discipline (A-F) and track your mood. This is where you separate luck from skill.'
+                }
+            },
+            {
+                element: '#tour-nav-analytics',
+                popover: {
+                    title: 'Deep Dive Stats',
+                    description: isPro
+                        ? 'Analyze your Hourly Performance, Win Rate by Strategy, and Long vs Short bias.'
+                        : 'Analyze your Hourly Performance. Upgrade to Pro to unlock Strategy and Directional analysis.'
+                }
+            },
+            {
+                element: '#tour-nav-settings',
+                popover: {
+                    title: 'Configuration',
+                    description: 'Set your Max Daily Loss Limit, change currency, and manage your subscription.'
+                }
+            }
+        ];
+
+        const steps = !isSessionUnlocked ? lockedSteps : unlockedSteps;
+
+        const driverObj = driver({
+            showProgress: true,
+            animate: true,
+            allowClose: false,
+            doneBtnText: !isSessionUnlocked ? 'Finish Part 1' : 'Start Trading',
+            nextBtnText: 'Next',
+            prevBtnText: 'Back',
+            steps: steps,
+            onDestroyed: async () => {
+                // Only mark complete if we finished the UNLOCKED phase
+                if (isSessionUnlocked) {
+                    await markTutorialAsComplete();
+                }
+
+                if (onComplete) onComplete();
+            }
+        });
+
+        driverObj.drive();
+
+        return () => {
+            driverObj.destroy();
+        };
+    }, [isSessionUnlocked]); // Re-run when unlock status changes
+
+    return null;
+};
+
+export default OnboardingTour;

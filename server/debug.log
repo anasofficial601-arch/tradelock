@@ -1,0 +1,44 @@
+nohup: ignoring input
+[dotenv@17.2.3] injecting env (5) from .env -- tip: 🔐 encrypt with Dotenvx: https://dotenvx.com
+[dotenv@17.2.3] injecting env (0) from .env -- tip: 🔐 encrypt with Dotenvx: https://dotenvx.com
+Server running on port 5000
+MongoDB Connected
+Fetched Profile: {
+  id: new ObjectId('69686851454ade157a85b32d'),
+  email: 'mubarakalsaeed69@gmail.com'
+}
+Received Body: {
+  symbol: 'BSE',
+  type: 'LONG',
+  entry: 1000,
+  exit: 900,
+  qty: 60,
+  strategy: 'General',
+  fees: 0,
+  notes: '',
+  screenshot: ''
+}
+Fetched Profile: {
+  id: new ObjectId('69686851454ade157a85b32d'),
+  email: 'mubarakalsaeed69@gmail.com'
+}
+Fetched Profile: {
+  id: new ObjectId('69686851454ade157a85b32d'),
+  email: 'mubarakalsaeed69@gmail.com'
+}
+Fetched Profile: {
+  id: new ObjectId('69686851454ade157a85b32d'),
+  email: 'mubarakalsaeed69@gmail.com'
+}
+Fetched Profile: {
+  id: new ObjectId('69686851454ade157a85b32d'),
+  email: 'mubarakalsaeed69@gmail.com'
+}
+Fetched Profile: {
+  id: new ObjectId('69686851454ade157a85b32d'),
+  email: 'mubarakalsaeed69@gmail.com'
+}
+Fetched Profile: {
+  id: new ObjectId('69686851454ade157a85b32d'),
+  email: 'mubarakalsaeed69@gmail.com'
+}
