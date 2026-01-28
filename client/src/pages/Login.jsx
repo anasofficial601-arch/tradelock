@@ -3,6 +3,7 @@ import { signInWithEmailAndPassword, signInWithPopup, GoogleAuthProvider, Recapt
 import { Link, useNavigate } from 'react-router-dom';
 import { auth } from "../firebase";
 import api from '../api';
+import { ShieldCheck, Mail, Smartphone, KeyRound, Terminal, AlertCircle } from 'lucide-react';
 
 const Login = () => {
     // Email State
