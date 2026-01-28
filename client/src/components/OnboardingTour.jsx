@@ -7,10 +7,16 @@ const OnboardingTour = ({ user, isSessionUnlocked, onComplete, onUpdate }) => {
     useEffect(() => {
         const isPro = user?.plan === 'pro';
 
-        const markTutorialAsComplete = async () => {
+        const handleTourEnd = async () => {
+            // STRICT COMPLETION LOGIC:
+            // Only mark complete if they have finished the UNLOCKED phase (Phase 2).
+            if (!isSessionUnlocked) return;
+
             try {
+                // 1. Backend Update
                 await api.post('/users/complete-tutorial');
-                // Update local user state immediately
+
+                // 2. Local State Update (Crucial: Stops tour from reappearing immediately)
                 if (onUpdate) {
                     onUpdate({ hasCompletedTutorial: true });
                 }
@@ -19,7 +25,7 @@ const OnboardingTour = ({ user, isSessionUnlocked, onComplete, onUpdate }) => {
             }
         };
 
-        // Phase 1: Locked State
+        // Phase 1: Locked State (The Gatekeeper)
         const lockedSteps = [
             {
                 element: '#tour-modal-header',
@@ -52,7 +58,7 @@ const OnboardingTour = ({ user, isSessionUnlocked, onComplete, onUpdate }) => {
             }
         ];
 
-        // Phase 2: Unlocked State
+        // Phase 2: Unlocked State (The Dashboard)
         const unlockedSteps = [
             {
                 element: '#tour-welcome',
@@ -129,21 +135,32 @@ const OnboardingTour = ({ user, isSessionUnlocked, onComplete, onUpdate }) => {
             prevBtnText: 'Back',
             steps: steps,
             onDestroyed: async () => {
-                // Only mark complete if we finished the UNLOCKED phase
-                if (isSessionUnlocked) {
-                    await markTutorialAsComplete();
-                }
-
+                await handleTourEnd();
                 if (onComplete) onComplete();
             }
         });
 
-        driverObj.drive();
+        if (isSessionUnlocked) {
+            // PHASE 2 DELAY:
+            // Give the Protocol Modal 500ms to fade out/close before starting the tour.
+            // This prevents the driver from failing to find elements or highlighting over the modal.
+            const timer = setTimeout(() => {
+                driverObj.drive();
+            }, 500);
 
-        return () => {
-            driverObj.destroy();
-        };
-    }, [isSessionUnlocked]); // Re-run when unlock status changes
+            return () => {
+                clearTimeout(timer);
+                driverObj.destroy();
+            };
+        } else {
+            // Phase 1: Start Immediately (Component mounted with Modal)
+            driverObj.drive();
+            return () => {
+                driverObj.destroy();
+            };
+        }
+
+    }, [isSessionUnlocked]); // Re-run effect when unlock status changes
 
     return null;
 };
