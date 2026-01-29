@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Upload, X, ArrowRight, Check, AlertCircle, FileText, Calendar, Settings } from 'lucide-react';
 import { parse, isValid, format } from 'date-fns';
+import Papa from 'papaparse';
 import api from '../api';
 
 const DATE_FORMATS = [
@@ -12,11 +13,11 @@ const DATE_FORMATS = [
 const DB_FIELDS = [
     { key: 'date', label: 'Date', required: true },
     { key: 'symbol', label: 'Symbol', required: true },
-    { key: 'type', label: 'Type (Long/Short)', required: true },
+    { key: 'type', label: 'Type (Long/Short)', required: false }, // CHANGED: Optional
     { key: 'strategy', label: 'Strategy', required: false },
     { key: 'price', label: 'Entry Price', required: true },
     { key: 'qty', label: 'Quantity', required: true },
-    { key: 'exit', label: 'Exit Price', required: true },
+    { key: 'exit', label: 'Exit Price', required: false }, // CHANGED: Optional
     { key: 'fees', label: 'Fees/Comm', required: false },
     { key: 'notes', label: 'Notes', required: false },
 ];
@@ -32,53 +33,101 @@ const ImportModal = ({ onClose, onImportSuccess }) => {
     const [dateFormat, setDateFormat] = useState(DATE_FORMATS[0].value);
     const [columnMapping, setColumnMapping] = useState({});
 
-    // Step 1: Handle File Upload
-    const handleFileUpload = async (e) => {
+    // Step 1: Handle File Upload (Client-Side Parsing)
+    const handleFileUpload = (e) => {
         const selectedFile = e.target.files[0];
         if (!selectedFile) return;
 
         setFile(selectedFile);
         setLoading(true);
 
-        const formData = new FormData();
-        formData.append('file', selectedFile);
-
-        try {
-            const res = await api.post('/import/upload', formData, {
-                headers: { 'Content-Type': 'multipart/form-data' }
-            });
-
-            if (res.data.data && res.data.data.length > 0) {
-                // Trim headers and row keys
-                const cleanData = res.data.data.map(row => {
-                    const newRow = {};
-                    Object.keys(row).forEach(key => {
-                        newRow[key.trim()] = row[key];
-                    });
-                    return newRow;
-                });
+        Papa.parse(selectedFile, {
+            header: true,
+            skipEmptyLines: true,
+            complete: (results) => {
+                const cleanData = results.data;
+                const headers = results.meta.fields;
 
                 setRawData(cleanData);
-                // Extract headers from first row
-                const headers = Object.keys(cleanData[0]);
                 setCsvHeaders(headers);
 
                 // Smart Auto-Mapping
+                // We use specific aliases to guess the correct column based on common variations
                 const autoMap = {};
+                const COLUMN_ALIASES = {
+                    symbol: ['symbol', 'ticker', 'scrip', 'script', 'instrument', 'stock', 'security', 'pair', 'asset', 'contract', 'market', 'currency', 'name', 'company', 'description'],
+                    type: ['type', 'side', 'direction', 'buy/sell', 'action'],
+                    price: ['price', 'avg. price', 'entry', 'rate', 'trade price', 'open'], // Mapped to 'price' (Entry Price)
+                    exit: ['exit', 'sell price', 'current price', 'close'],
+                    qty: ['qty', 'quantity', 'volume', 'units', 'exec. qty', 'size', 'amount'],
+                    date: ['date', 'time', 'trade date', 'order date', 'timestamp'],
+                    fees: ['fee', 'comm', 'commission', 'charge', 'brokerage'],
+                    notes: ['note', 'comment', 'desc'],
+                    strategy: ['strat', 'setup', 'method']
+                };
+
                 DB_FIELDS.forEach(field => {
-                    const match = headers.find(h => h.toLowerCase().includes(field.key.toLowerCase()));
+                    const aliases = COLUMN_ALIASES[field.key] || [];
+
+                    // 1. Try finding a header that matches an alias
+                    let match = headers.find(h => {
+                        const headerLower = h.toLowerCase();
+
+                        // CRITICAL FIX: Don't map "Entry Date" to "Entry Price"
+                        if (['price', 'qty', 'exit', 'fees'].includes(field.key)) {
+                            if (headerLower.includes('date') || headerLower.includes('time')) return false;
+                        }
+
+                        // Strict check for 'type' to avoid 'asset type' etc if needed, but 'side' is usually unique
+
+                        return aliases.some(alias => headerLower.includes(alias));
+                    });
+
+                    // 2. Fallback: Direct partial match on the key itself (excluding date collision)
+                    if (!match) {
+                        const directMatch = headers.find(h => h.toLowerCase().includes(field.key.toLowerCase()));
+                        if (directMatch) {
+                            const hLow = directMatch.toLowerCase();
+                            if (['price', 'qty', 'exit', 'fees'].includes(field.key) && (hLow.includes('date') || hLow.includes('time'))) {
+                                // Ignore
+                            } else {
+                                match = directMatch;
+                            }
+                        }
+                    }
+
                     if (match) autoMap[field.key] = match;
                 });
+
                 setColumnMapping(autoMap);
 
+                // 3. Auto-Detect Date Format from first row
+                const dateHeader = autoMap['date'];
+                if (dateHeader && cleanData.length > 0) {
+                    const sampleDate = cleanData[0][dateHeader]; // "2023-10-27" or "10/27/2023"
+                    if (sampleDate) {
+                        // Try all formats
+                        const detectedFormat = DATE_FORMATS.find(fmt => {
+                            const parsed = parse(sampleDate, fmt.value, new Date());
+                            return isValid(parsed) && parsed.getFullYear() > 2000; // Basic sanity check
+                        });
+
+                        if (detectedFormat) {
+                            setDateFormat(detectedFormat.value);
+                            console.log(`Auto-detected date format: ${detectedFormat.label}`);
+                        }
+                    }
+                }
+
+                setLoading(false);
                 setStep(2);
+            },
+            error: (err) => {
+                console.error("CSV Parse Error", err);
+                alert("Failed to parse CSV file");
+                setLoading(false);
             }
-        } catch (error) {
-            console.error("Upload failed", error);
-            alert("Failed to upload file");
-        } finally {
-            setLoading(false);
-        }
+        });
     };
 
     // Step 3: Parse & Preview
@@ -381,13 +430,20 @@ const ImportModal = ({ onClose, onImportSuccess }) => {
                     )}
 
                     {step === 2 && (
-                        <button
-                            onClick={generatePreview}
-                            disabled={!DB_FIELDS.filter(f => f.required).every(f => columnMapping[f.key])}
-                            className="px-6 py-2 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-bold rounded-lg transition-all"
-                        >
-                            Preview Data
-                        </button>
+                        <div className="flex flex-col items-end gap-2">
+                            <button
+                                onClick={generatePreview}
+                                disabled={!DB_FIELDS.filter(f => f.required).every(f => columnMapping[f.key])}
+                                className="px-6 py-2 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-bold rounded-lg transition-all"
+                            >
+                                Preview Data
+                            </button>
+                            {!DB_FIELDS.filter(f => f.required).every(f => columnMapping[f.key]) && (
+                                <p className="text-xs text-red-400">
+                                    Missing: {DB_FIELDS.filter(f => f.required && !columnMapping[f.key]).map(f => f.label).join(', ')}
+                                </p>
+                            )}
+                        </div>
                     )}
 
                     {step === 3 && (
