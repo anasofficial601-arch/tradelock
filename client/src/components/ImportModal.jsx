@@ -383,7 +383,8 @@ const ImportModal = ({ onClose, onImportSuccess }) => {
                     {step === 2 && (
                         <button
                             onClick={generatePreview}
-                            className="px-6 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold rounded-lg transition-all"
+                            disabled={!DB_FIELDS.filter(f => f.required).every(f => columnMapping[f.key])}
+                            className="px-6 py-2 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-bold rounded-lg transition-all"
                         >
                             Preview Data
                         </button>

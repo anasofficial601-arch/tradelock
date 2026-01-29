@@ -62,23 +62,30 @@ const Calendar = ({ user }) => {
 
     const getTradesForDay = (day) => {
         return trades.filter(trade => {
-            // Robust date comparison:
-            // 1. If trade.date exists (e.g., '2023-10-27'), use it directly.
-            // 2. If only createdAt exists (ISO), parse it to a Date object.
-            // 3. Compare with the calendar 'day' using isSameDay from date-fns which handles local time correctness.
+            // Robust Date Matching (Timezone Agnostic)
+            // We compare strict 'YYYY-MM-DD' strings from the source data 
+            // against the calendar day string.
 
-            let tradeDate;
+            if (!trade.date && !trade.createdAt) return false;
+
+            const dayString = format(day, 'yyyy-MM-dd');
+            let tradeDateString = '';
+
             if (trade.date) {
-                // If it's already a YYYY-MM-DD string, parse it as local time 
-                // by appending T00:00:00 or using parseISO
-                tradeDate = parseISO(trade.date);
+                // If it's already a string (ISO), slice it to get YYYY-MM-DD
+                // This assumes the backend stores it as '2023-10-27T00:00:00.000Z' 
+                // and we want that EXACT date, ignoring browser timezone.
+                if (typeof trade.date === 'string') {
+                    tradeDateString = trade.date.split('T')[0];
+                } else {
+                    // Fallback if it's somehow a Date object
+                    tradeDateString = format(new Date(trade.date), 'yyyy-MM-dd');
+                }
             } else if (trade.createdAt) {
-                tradeDate = new Date(trade.createdAt);
-            } else {
-                return false;
+                tradeDateString = new Date(trade.createdAt).toISOString().split('T')[0];
             }
 
-            return isSameDay(tradeDate, day);
+            return tradeDateString === dayString;
         });
     };
 
