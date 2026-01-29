@@ -13,8 +13,8 @@ const RiskGauge = ({ user, currentPnl, openWaitlist }) => {
         return `${symbol}${Math.abs(val).toFixed(2)}`;
     };
 
-    // TEASER STATE: Free Plan
-    if (plan === 'free') {
+    // TEASER STATE: Free Plan (Default Secure: Show if NOT Pro)
+    if (plan !== 'pro') {
         return (
             <div
                 onClick={openWaitlist}

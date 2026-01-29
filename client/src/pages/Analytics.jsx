@@ -159,7 +159,7 @@ const Analytics = ({ user }) => {
 
                     {/* Row 2: Grid of Charts (Gated) */}
                     <div className="relative">
-                        {user?.plan === 'free' && (
+                        {user?.plan !== 'pro' && (
                             <div className="absolute inset-0 z-10 bg-black/60 backdrop-blur-sm flex flex-col items-center justify-center rounded-xl border border-gray-800">
                                 <div className="p-4 bg-indigo-500/10 rounded-full mb-4 animate-pulse">
                                     <Lock className="w-8 h-8 text-indigo-400" />
@@ -177,7 +177,7 @@ const Analytics = ({ user }) => {
                             </div>
                         )}
 
-                        <div className={`grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 ${user?.plan === 'free' ? 'opacity-20 pointer-events-none select-none' : ''}`}>
+                        <div className={`grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 ${user?.plan !== 'pro' ? 'opacity-20 pointer-events-none select-none' : ''}`}>
                             {/* Chart A: By Hour */}
                             <div className="bg-gray-900 border border-gray-800 rounded-xl p-6 shadow-lg h-[350px] flex flex-col">
                                 <h3 className="text-sm font-semibold text-gray-400 uppercase tracking-wider mb-4">Hourly Performance</h3>

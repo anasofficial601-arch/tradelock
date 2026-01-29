@@ -140,19 +140,19 @@ const OnboardingTour = ({ user, isSessionUnlocked, onComplete, onUpdate }) => {
             }
         });
 
-        if (isSessionUnlocked) {
+        if (isSessionUnlocked && !user?.hasCompletedTutorial) {
             // PHASE 2 DELAY:
-            // Give the Protocol Modal 500ms to fade out/close before starting the tour.
+            // Give the Protocol Modal 800ms to fade out/close before starting the tour.
             // This prevents the driver from failing to find elements or highlighting over the modal.
             const timer = setTimeout(() => {
                 driverObj.drive();
-            }, 500);
+            }, 800);
 
             return () => {
                 clearTimeout(timer);
                 driverObj.destroy();
             };
-        } else {
+        } else if (!isSessionUnlocked) {
             // Phase 1: Start Immediately (Component mounted with Modal)
             driverObj.drive();
             return () => {
@@ -160,7 +160,7 @@ const OnboardingTour = ({ user, isSessionUnlocked, onComplete, onUpdate }) => {
             };
         }
 
-    }, [isSessionUnlocked]); // Re-run effect when unlock status changes
+    }, [isSessionUnlocked, user?.hasCompletedTutorial]); // Re-run effect when unlock status changes
 
     return null;
 };
